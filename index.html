@@ -162,6 +162,11 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 .supp-item.done .box{background:var(--green);border-color:var(--green)}
 .supp-note{font-size:10.5px;color:var(--muted);font-style:italic;margin:-1px 0 8px;padding-left:2px}
 .supp-blk{margin-bottom:16px}
+.heat{display:grid;grid-template-rows:repeat(7,13px);grid-auto-flow:column;grid-auto-columns:13px;gap:3px;overflow-x:auto;padding-bottom:4px;justify-content:start}
+.heat .cell{width:13px;height:13px;border-radius:3px;background:#2a2d33;cursor:pointer;transition:.1s}
+.heat .cell:hover{outline:1.5px solid var(--amber)}
+.heat .cell.future{visibility:hidden}
+.delta-up{color:var(--red)}.delta-dn{color:var(--green)}.delta-flat{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -278,6 +283,17 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
   </div>
 
   <div class="card">
+    <h2>Adesão — suplementos <span class="hint" id="adhStreak"></span></h2>
+    <div class="kpi" id="adhKpi"></div>
+    <div class="muted" style="font-size:11px;margin:2px 0 6px">Últimas ~12 semanas (toque num dia para abri-lo)</div>
+    <div class="heat" id="heat"></div>
+    <div class="legend"><span><i style="background:#2a2d33"></i>sem registro</span><span><i style="background:#7f1d1d"></i>baixa</span><span><i style="background:#F59E0B"></i>média</span><span><i style="background:#34d399"></i>alta</span></div>
+    <details style="margin-top:12px"><summary>Aderência por item (30 dias)</summary>
+      <div id="adhItems" style="margin-top:9px"></div>
+    </details>
+  </div>
+
+  <div class="card">
     <h2>Tendência — sono & água <span class="hint">14 dias</span></h2>
     <div class="chart-wrap"><canvas id="chDiary"></canvas></div>
   </div>
@@ -377,6 +393,14 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
   </div>
 
   <div class="card">
+    <h2>Tendência dos exames <span class="hint" id="examDue"></span></h2>
+    <div class="field"><label>Marcador</label><select id="trendMarker"></select></div>
+    <div id="trendDelta" style="text-align:center;margin-bottom:10px"></div>
+    <div class="chart-wrap"><canvas id="chTrend"></canvas></div>
+    <div class="note">Trajetória ao longo dos exames com a faixa de referência sombreada. Pontos vermelhos = fora da faixa (respeita o modo ciclo). Intervalo de exame configurável em Dados.</div>
+  </div>
+
+  <div class="card">
     <h2>Check-in subjetivo <span class="hint">escala 1–5</span></h2>
     <div id="checkScales"></div>
     <div class="field"><label>Data</label><input id="cDate" type="date"></div>
@@ -411,6 +435,7 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
       <div class="field"><label>Fase atual</label><input id="setPhase" placeholder="Hipertrofia 2026-Q2"></div>
       <div class="field"><label>Alerta de reuso (dias)</label><input id="setWarn" type="number" inputmode="numeric" class="num" value="5"></div>
       <div class="field"><label>Meta de água (ml/dia)</label><input id="setWater" type="number" inputmode="numeric" class="num" value="4000"></div>
+      <div class="field"><label>Intervalo de exames (dias)</label><input id="setExam" type="number" inputmode="numeric" class="num" value="120"></div>
     </div>
     <div class="field" style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
       <input type="checkbox" id="setCycle" style="width:20px;height:20px">
@@ -500,7 +525,7 @@ function load(){
 function fresh(){
   return {schemaVersion:2,injections:[],biometrics:[],labs:[],checkins:[],daily:{},
     drugs:DEFAULT_DRUGS.map(d=>({...d})),suppSchedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
-    settings:{warnDays:5,cycleMode:true,currentPhase:"Hipertrofia 2026-Q2",refs:{...DEFAULT_REFS},waterTarget:4000}};
+    settings:{warnDays:5,cycleMode:true,currentPhase:"Hipertrofia 2026-Q2",refs:{...DEFAULT_REFS},waterTarget:4000,examDays:120}};
 }
 function migrate(r){
   r.schemaVersion=2;
@@ -511,6 +536,7 @@ function migrate(r){
   if(s.currentPhase==null)s.currentPhase="Hipertrofia 2026-Q2";
   s.refs=Object.assign({},DEFAULT_REFS,s.refs||{});
   if(s.waterTarget==null)s.waterTarget=4000;
+  if(s.examDays==null)s.examDays=120;
   r.daily=r.daily||{};
   r.suppSchedule=(r.suppSchedule&&r.suppSchedule.length)?r.suppSchedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
   r.drugs=(r.drugs&&r.drugs.length?r.drugs:DEFAULT_DRUGS).map(d=>({
@@ -563,7 +589,7 @@ $$("#nav button").forEach(b=>b.onclick=()=>{
   if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderCorr();}
   if(b.dataset.v==="diario")renderDiaryAll();
   if(b.dataset.v==="sites")renderBodyMap();
-  if(b.dataset.v==="bio"){renderBioChart();renderMoodChart();renderLabTable();renderLabStatus();}
+  if(b.dataset.v==="bio"){renderBioChart();renderMoodChart();renderLabTable();renderLabStatus();renderLabTrend();}
   if(b.dataset.v==="data"){renderDrugEditor();renderRefEditor();renderSnapList();}
 });
 
@@ -737,7 +763,7 @@ function curDay(create){
 function renderDiaryAll(){
   $("#diaDate").value=diaDate;
   $("#diaChip").innerHTML=`<span class="chip">${fmtD(diaDate+'T12:00:00')}</span>`;
-  renderWater();renderSleep();renderSupps();renderSuppEditor();renderDiaryChart();
+  renderWater();renderSleep();renderSupps();renderSuppEditor();renderAdherence();renderDiaryChart();
 }
 $("#diaDate").onchange=e=>{diaDate=e.target.value||todayInput();renderDiaryAll();};
 
@@ -828,6 +854,93 @@ function renderDiaryChart(){
   ]},options:{...baseOpts,scales:{x:baseOpts.scales.x,
     y:{...baseOpts.scales.y,position:"left",beginAtZero:true,title:{display:true,text:"h",color:PAL.muted,font:{size:9}}},
     y1:{position:"right",beginAtZero:true,ticks:{color:PAL.muted,font:{size:10,family:"IBM Plex Mono"}},grid:{drawOnChartArea:false},title:{display:true,text:"L",color:PAL.muted,font:{size:9}}}}}});
+}
+
+// ---------- ADESÃO (suplementos) ----------
+function dkey(d){d=new Date(d);const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());}
+function scheduleTotal(){return (db.suppSchedule||[]).reduce((s,b)=>s+b.items.length,0);}
+function takenCount(k){const d=db.daily&&db.daily[k];if(!d||!d.supps)return 0;return Object.keys(d.supps).filter(x=>d.supps[x]).length;}
+function hasRecord(k){const d=db.daily&&db.daily[k];return !!(d&&d.supps&&Object.keys(d.supps).length);}
+function adhPct(k){const t=scheduleTotal();return t?takenCount(k)/t:0;}
+function avgAdh(n){const z=new Date();z.setHours(12,0,0,0);let s=0;for(let i=0;i<n;i++){const dd=new Date(z);dd.setDate(z.getDate()-i);s+=adhPct(dkey(dd));}return s/n;}
+function computeStreak(){
+  const z=new Date();z.setHours(12,0,0,0);let cur=0;
+  for(let i=0;i<400;i++){const dd=new Date(z);dd.setDate(z.getDate()-i);const ok=adhPct(dkey(dd))>=0.8;
+    if(ok)cur++;else if(i===0)continue;else break;}
+  let best=0,run=0;const keys=Object.keys(db.daily||{}).sort();
+  if(keys.length){let d0=new Date(keys[0]+"T12:00:00");for(let dd=new Date(d0);dd<=z;dd.setDate(dd.getDate()+1)){const ok=adhPct(dkey(dd))>=0.8;run=ok?run+1:0;best=Math.max(best,run);}}
+  return {cur,best};
+}
+function renderAdherence(){
+  const today=adhPct(dkey(new Date()));
+  $("#adhKpi").innerHTML=`<div class="box"><div class="v">${Math.round(today*100)}%</div><div class="k">hoje</div></div>
+    <div class="box"><div class="v">${Math.round(avgAdh(7)*100)}%</div><div class="k">7 dias</div></div>
+    <div class="box"><div class="v">${Math.round(avgAdh(30)*100)}%</div><div class="k">30 dias</div></div>`;
+  const st=computeStreak();$("#adhStreak").textContent=`sequência ${st.cur}d · recorde ${st.best}d`;
+  // heatmap
+  const el=$("#heat");el.innerHTML="";const tot=scheduleTotal();
+  const z=new Date();z.setHours(12,0,0,0);
+  const start=new Date(z);start.setDate(z.getDate()-83);start.setDate(start.getDate()-start.getDay());
+  const end=new Date(z);end.setDate(z.getDate()+(6-z.getDay()));
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const k=dkey(d);const cell=document.createElement("div");cell.className="cell";
+    if(d>z){cell.classList.add("future");}
+    else{
+      const has=hasRecord(k);let bg="#2a2d33";
+      if(has&&tot){const p=takenCount(k)/tot;bg=p>=.85?"#34d399":p>=.6?"#a3e635":p>=.35?"#F59E0B":"#7f1d1d";}
+      cell.style.background=bg;cell.title=fmtD(k+"T12:00:00")+" — "+(has?Math.round((tot?takenCount(k)/tot:0)*100)+"%":"sem registro");
+      cell.onclick=()=>{diaDate=k;renderDiaryAll();window.scrollTo(0,0);};
+    }
+    el.appendChild(cell);
+  }
+  // por item (30d)
+  const ie=$("#adhItems");const days=[];
+  for(let i=0;i<30;i++){const dd=new Date(z);dd.setDate(z.getDate()-i);const k=dkey(dd);if(hasRecord(k))days.push(k);}
+  if(!days.length){ie.innerHTML='<div class="muted">Sem registros nos últimos 30 dias.</div>';return;}
+  const items=[];(db.suppSchedule||[]).forEach(b=>b.items.forEach(it=>items.push(it)));
+  const rows=items.map(it=>{const c=days.filter(k=>db.daily[k].supps&&db.daily[k].supps[it.id]).length;return {name:it.name,pct:Math.round(c/days.length*100)};});
+  rows.sort((a,b)=>a.pct-b.pct);ie.innerHTML="";
+  rows.forEach(r=>{const col=r.pct>=85?PAL.green:r.pct>=60?PAL.amber:PAL.red;
+    const row=document.createElement("div");row.className="wk";
+    row.innerHTML=`<div class="top"><b style="font-size:12.5px">${r.name}</b><span class="mg">${r.pct}%</span></div><div class="bar"><i style="width:${r.pct}%;background:${col}"></i></div>`;
+    ie.appendChild(row);});
+}
+
+// ---------- TENDÊNCIA DE EXAMES ----------
+const TREND_MARKERS=[["e2","Estradiol","pg/mL"],["prol","Prolactina","ng/mL"],["tt","Testo Total","ng/dL"],["freeT","Testo Livre","pg/mL"],["shbg","SHBG","nmol/L"],["dht","DHT","ng/dL"],["hct","Hematócrito","%"],["hdl","HDL","mg/dL"],["ldl","LDL","mg/dL"],["vldl","VLDL","mg/dL"],["tg","Triglicérides","mg/dL"],["tgo","TGO","U/L"],["tgp","TGP","U/L"],["ggt","GGT","U/L"],["ur","Ureia","mg/dL"],["cr","Creatinina","mg/dL"],["cys","Cistatina C","mg/L"],["fer","Ferritina","ng/mL"]];
+let chTrend;
+function fillTrendMarker(){const s=$("#trendMarker");if(s.options.length)return;TREND_MARKERS.forEach(m=>s.add(new Option(m[1],m[0])));}
+$("#trendMarker").onchange=renderLabTrend;
+function renderLabTrend(){
+  fillTrendMarker();
+  const key=$("#trendMarker").value||TREND_MARKERS[0][0];
+  const meta=TREND_MARKERS.find(m=>m[0]===key)||["",key,""];
+  const lastAny=db.labs.slice().sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+  const examDays=db.settings.examDays||120;
+  if(lastAny){const due=new Date(new Date(lastAny.date).getTime()+examDays*864e5);const dd=Math.ceil((due-Date.now())/864e5);
+    $("#examDue").textContent=dd<0?`exame atrasado ${-dd}d`:`próximo exame em ${dd}d`;}
+  else $("#examDue").textContent="";
+  const ex=db.labs.filter(l=>l[key]!=null&&l[key]!=="").sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(chTrend)chTrend.destroy();
+  if(!ex.length){clearCanvas("chTrend","sem dados deste marcador");$("#trendDelta").innerHTML='<span class="muted">Registre exames com este marcador.</span>';return;}
+  const labels=ex.map(l=>fmtD(l.date)),vals=ex.map(l=>+l[key]);
+  const ref=(db.settings.refs||{})[key]||[null,null];const ds=[];
+  if(ref[0]!=null&&ref[1]!=null){
+    ds.push({label:"_hi",data:vals.map(()=>ref[1]),borderColor:"rgba(0,0,0,0)",pointRadius:0,fill:"+1",backgroundColor:"rgba(52,211,153,.10)"});
+    ds.push({label:"_lo",data:vals.map(()=>ref[0]),borderColor:"rgba(0,0,0,0)",pointRadius:0,fill:false});
+  }else if(ref[1]!=null){ds.push({label:"_hi",data:vals.map(()=>ref[1]),borderColor:"rgba(248,113,113,.45)",borderDash:[5,5],pointRadius:0,fill:false});}
+  else if(ref[0]!=null){ds.push({label:"_lo",data:vals.map(()=>ref[0]),borderColor:"rgba(248,113,113,.45)",borderDash:[5,5],pointRadius:0,fill:false});}
+  const ptc=ex.map(l=>{const f=flag(key,+l[key]);return f==="flag-hi"?PAL.red:f==="flag-ok"?PAL.green:PAL.amber;});
+  ds.push({label:meta[1]+(meta[2]?" ("+meta[2]+")":""),data:vals,borderColor:PAL.amber,backgroundColor:PAL.amber,borderWidth:2,tension:.25,pointRadius:5,pointBackgroundColor:ptc,pointBorderColor:ptc});
+  chTrend=new Chart($("#chTrend"),{type:"line",data:{labels,datasets:ds},
+    options:{...baseOpts,plugins:{legend:{labels:{color:PAL.muted,font:{family:"IBM Plex Mono",size:10},boxWidth:12,padding:7,filter:it=>!it.text.startsWith("_")}}},
+      scales:{x:baseOpts.scales.x,y:{...baseOpts.scales.y,beginAtZero:false}}}});
+  const last=vals[vals.length-1],prev=vals.length>1?vals[vals.length-2]:null;
+  let dh=`<span class="num" style="font-size:22px;font-weight:600;color:var(--amber-soft)">${last} <span style="font-size:12px;color:var(--muted)">${meta[2]}</span></span> `;
+  if(prev!=null){const diff=+(last-prev).toFixed(2);const pc=prev!==0?Math.round(diff/prev*100):0;const arr=diff>0?"▲":diff<0?"▼":"=";
+    dh+=`<span class="muted mono">${arr} ${diff>0?"+":""}${diff} (${pc>0?"+":""}${pc}%) vs anterior</span>`;}
+  else dh+='<span class="muted">primeiro registro</span>';
+  $("#trendDelta").innerHTML=dh;
 }
 
 // ---------- BODY MAP ----------
@@ -999,7 +1112,7 @@ $("#lSave").onclick=()=>{
   LABF.forEach(([k,id])=>{const v=$("#"+id).value;if(v!==""){rec[k]=parseFloat(v);any=true;}});
   if(!any)return toast("Preencha ao menos um marcador");
   db.labs.push(rec);save();LABF.forEach(([,id])=>$("#"+id).value="");
-  renderLabTable();renderLabStatus();toast("Exame salvo ✓");
+  renderLabTable();renderLabStatus();renderLabTrend();toast("Exame salvo ✓");
 };
 function flag(k,v){
   if(v==null||v==="")return"";
@@ -1111,6 +1224,7 @@ $("#saveSet").onclick=()=>{
   db.settings.warnDays=+$("#setWarn").value||5;
   db.settings.cycleMode=$("#setCycle").checked;
   db.settings.waterTarget=+$("#setWater").value||4000;
+  db.settings.examDays=+$("#setExam").value||120;
   save();renderNextDose();renderLabTable();renderLabStatus();updatePhaseChip();toast("Configurações salvas ✓");
 };
 function renderSnapList(){
@@ -1153,7 +1267,8 @@ function initAll(){
   diaDate=todayInput();$("#diaDate").value=diaDate;
   $("#inDate").value=nowLocalInput();
   $("#bDate").value=todayInput();$("#lDate").value=todayInput();$("#cDate").value=todayInput();
-  $("#setWarn").value=db.settings.warnDays;$("#setPhase").value=db.settings.currentPhase;$("#setCycle").checked=db.settings.cycleMode;$("#setWater").value=db.settings.waterTarget;
+  $("#setWarn").value=db.settings.warnDays;$("#setPhase").value=db.settings.currentPhase;$("#setCycle").checked=db.settings.cycleMode;$("#setWater").value=db.settings.waterTarget;$("#setExam").value=db.settings.examDays;
+  fillTrendMarker();
   applyDrugContext();
   renderLog();renderNextDose();renderWeekly();renderDrugEditor();renderRefEditor();renderLabTable();renderLabStatus();
   updatePhaseChip();
