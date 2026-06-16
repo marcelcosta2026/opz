@@ -404,6 +404,11 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
     <div class="note">Calculado a partir do protocolo de cada droga (dose-alvo, cadência, ½-vida): Cmáx/Cmín no steady-state, flutuação pico-vale e tempo até ~90% do platô. Edite cadência em <b>Dados</b> para comparar EOD × E3D. Ferramenta de visualização — decisões com o médico.</div>
   </div>
   <div class="card">
+    <h2>Períodos de uso <span class="hint">automático, do log</span></h2>
+    <div class="scrollx" id="usagePeriods"></div>
+    <div class="note">Início, fim e reinício inferidos só pelas datas de aplicação — sem alterar o protocolo. Um período encerra quando há lacuna maior que <b>3× a cadência</b> (mín. 10 dias); a próxima aplicação abre um novo período. "Em curso" = última dose dentro desse limiar. mg/sem = dose acumulada ÷ período (cobertura de uma cadência por dose). Lacunas isoladas não encerram o período.</div>
+  </div>
+  <div class="card">
     <h2>Adesão ao protocolo <span class="hint">EAA + GLP-1</span></h2>
     <div class="seg" id="adProtSeg"><button data-win="30" class="on">30d</button><button data-win="90">90d</button><button data-win="0">Tudo</button></div>
     <div id="adProtIndex"></div>
@@ -676,7 +681,7 @@ $$("#nav button").forEach(b=>b.onclick=()=>{
   $$(".view").forEach(v=>v.classList.remove("active"));
   $("#v-"+b.dataset.v).classList.add("active");
   window.scrollTo(0,0);
-  if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderProtocolAdherence();renderCorr();}
+  if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderUsagePeriods();renderProtocolAdherence();renderCorr();}
   if(b.dataset.v==="diario")renderDiaryAll();
   if(b.dataset.v==="glp1")renderGlp();
   if(b.dataset.v==="sites")renderBodyMap();
@@ -1163,6 +1168,42 @@ function renderGlpResult(){
     y1:{position:"right",min:0,max:5,ticks:{color:PAL.muted,font:{size:10,family:"IBM Plex Mono"},stepSize:1},grid:{drawOnChartArea:false},title:{display:true,text:"0–5",color:PAL.muted,font:{size:9}}}}}});
 }
 function renderGlp(){fillGlpSelect();glpDrugContext();renderGlpLog();renderGlpNext();renderGlpMap();renderGlpLevel();renderGlpResult();}
+
+// ---------- PERÍODOS DE USO ----------
+function usagePeriods(){
+  const out=[];
+  loggedProtocolDrugs().forEach(dr=>{
+    const arr=(dr.kind==='glp1'?db.glp1:db.injections).filter(i=>i.drug===dr.name)
+      .map(i=>{const d=new Date(i.date);d.setHours(12,0,0,0);return{t:+d,mg:+i.doseMg||0};}).sort((a,b)=>a.t-b.t);
+    if(!arr.length)return;
+    const thr=Math.max(3*dr.cadence,10)*864e5;
+    let cur=[arr[0]];const periods=[];
+    for(let i=1;i<arr.length;i++){if(arr[i].t-arr[i-1].t>thr){periods.push(cur);cur=[arr[i]];}else cur.push(arr[i]);}
+    periods.push(cur);
+    periods.forEach((p,idx)=>{
+      const start=p[0].t,end=p[p.length-1].t,count=p.length,mgTotal=p.reduce((a,b)=>a+b.mg,0);
+      const spanDays=(end-start)/864e5+dr.cadence,weekly=spanDays>0?mgTotal/spanDays*7:0;
+      const active=idx===periods.length-1&&(Date.now()-end<=thr);
+      out.push({name:dr.name,color:dr.color,start,end,count,durDays:Math.round((end-start)/864e5),mgTotal,weekly,active});
+    });
+  });
+  out.sort((a,b)=>b.start-a.start);
+  return out;
+}
+function renderUsagePeriods(){
+  const el=$("#usagePeriods");const ps=usagePeriods();
+  if(!ps.length){el.innerHTML='<div class="empty">Registre aplicações de EAA ou GLP-1.</div>';return;}
+  const fmtMg=v=>v<10?(Math.round(v*10)/10).toString():String(Math.round(v));
+  let h='<table><thead><tr><th>Droga</th><th>Início</th><th>Fim / status</th><th class="num">Nº</th><th class="num">Dur.</th><th class="num">mg tot</th><th class="num">mg/sem</th></tr></thead><tbody>';
+  ps.forEach(p=>{
+    const iso=t=>new Date(t).toISOString();
+    const fim=p.active?'<span style="color:var(--green);font-weight:600">em curso</span>':`${fmtD(iso(p.end))} <span class="muted">(encerrada)</span>`;
+    h+=`<tr><td><span class="tag" style="border-color:${p.color};color:${p.color}">●</span> ${p.name}</td>
+      <td>${fmtD(iso(p.start))}</td><td>${fim}</td>
+      <td class="num">${p.count}</td><td class="num">${p.durDays}d</td><td class="num">${fmtMg(p.mgTotal)}</td><td class="num">${fmtMg(p.weekly)}</td></tr>`;
+  });
+  h+="</tbody></table>";el.innerHTML=h;
+}
 
 // ---------- ADESÃO AO PROTOCOLO ----------
 let adProtWin=30, adProtSel=null;
