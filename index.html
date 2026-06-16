@@ -167,6 +167,8 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 .heat .cell:hover{outline:1.5px solid var(--amber)}
 .heat .cell.future{visibility:hidden}
 .delta-up{color:var(--red)}.delta-dn{color:var(--green)}.delta-flat{color:var(--muted)}
+.chip-btn{background:var(--panel-2);border:1.5px solid var(--line);color:var(--muted);padding:8px 12px;border-radius:20px;font-size:12.5px}
+.chip-btn.on{border-color:var(--amber);background:rgba(245,158,11,.14);color:var(--amber-soft)}
 </style>
 </head>
 <body>
@@ -296,6 +298,67 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
   <div class="card">
     <h2>Tendência — sono & água <span class="hint">14 dias</span></h2>
     <div class="chart-wrap"><canvas id="chDiary"></canvas></div>
+  </div>
+</section>
+
+<!-- ============ GLP-1 ============ -->
+<section class="view" id="v-glp1">
+  <div class="card">
+    <h2>Nova aplicação <span class="hint">subcutânea · semanal</span></h2>
+    <button class="btn btn-ghost btn-sm" id="gRepeat" style="width:100%;margin-bottom:13px">↻ Repetir última</button>
+    <div class="field"><label>Análogo</label><select id="gDrug"></select></div>
+    <div id="gCustomBox" style="display:none" class="field"><label>Nome (livre)</label><input id="gCustom" placeholder="ex.: Survodutida"></div>
+    <div class="grid2">
+      <div class="field"><label>Dose (mg)</label><input id="gDose" type="number" inputmode="decimal" step="0.05" class="num" placeholder="0.5"></div>
+      <div class="field"><label>Data / hora</label><input id="gDate" type="datetime-local"></div>
+    </div>
+    <div class="field"><label>Local (SC) <span class="muted" id="gSugHint"></span></label><div class="site-grid" id="gSiteGrid"></div></div>
+    <div class="field"><label>Observação</label><input id="gNote" placeholder="—"></div>
+    <button class="btn" id="gSave">Registrar aplicação</button>
+  </div>
+
+  <div class="card">
+    <h2>Próxima dose & titulação</h2>
+    <div id="gNextBox"><div class="empty">Sem aplicações registradas.</div></div>
+    <button class="btn btn-ghost btn-sm" id="gIcs" style="width:100%;margin-top:11px;display:none">📅 Exportar próximas doses (.ics)</button>
+  </div>
+
+  <div class="card">
+    <h2>Rotação SC <span class="hint">dias desde a última</span></h2>
+    <div class="bodymap" id="gBodyMap"></div>
+    <div class="note">Rotacione os sítios para reduzir nódulos e variabilidade de absorção. Abdômen: ≥5 cm do umbigo.</div>
+  </div>
+
+  <div class="card">
+    <h2>Sintomas & colaterais</h2>
+    <label>Apetite <span class="muted">(1 suprimido · 5 alto)</span></label>
+    <div class="scale" id="gApp"></div><div class="scale-row"></div>
+    <label>Náusea</label>
+    <div class="scale" id="gNau"></div><div class="scale-row"><div class="cap"><span>0 nenhuma</span><span>intensa 3</span></div></div>
+    <label>Colaterais presentes</label>
+    <div id="gChips" style="display:flex;flex-wrap:wrap;gap:7px;margin-bottom:13px"></div>
+    <div class="grid2">
+      <div class="field"><label>FC repouso (bpm)</label><input id="gHr" type="number" inputmode="numeric" class="num" placeholder="—"></div>
+      <div class="field"><label>Data</label><input id="gSymDate" type="date"></div>
+    </div>
+    <div class="field"><label>Nota</label><input id="gSymNote" placeholder="—"></div>
+    <button class="btn btn-ghost" id="gSymSave">Salvar registro de sintomas</button>
+    <div class="note warn" style="margin-top:13px">Procure o médico se: dor abdominal intensa/persistente (irradiando para as costas), vômitos incoercíveis, sinais de desidratação ou icterícia. Mantenha o piso proteico e a hidratação mesmo com apetite suprimido.</div>
+  </div>
+
+  <div class="card">
+    <h2>Dose & nível estimado <span class="hint">índice mg-eq</span></h2>
+    <div class="chart-wrap tall"><canvas id="chGlpLevel"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Resultado & tolerância</h2>
+    <div class="chart-wrap tall"><canvas id="chGlpResult"></canvas></div>
+    <div class="note">Peso (da aba Saúde) sobre apetite e náusea, na mesma linha do tempo — relaciona resposta e tolerância à titulação.</div>
+  </div>
+
+  <div class="card">
+    <h2>Histórico <span class="hint" id="gLogCount"></span></h2>
+    <div id="gLog"><div class="empty">Nenhuma aplicação ainda.</div></div>
   </div>
 </section>
 
@@ -468,6 +531,7 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 <nav id="nav">
   <button data-v="apply" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aplicar</button>
   <button data-v="diario"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>Diário</button>
+  <button data-v="glp1"><svg viewBox="0 0 24 24"><path d="M12 2s5 5.5 5 10a5 5 0 01-10 0c0-4.5 5-10 5-10z"/></svg>GLP-1</button>
   <button data-v="sites"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>Rotação</button>
   <button data-v="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/></svg>Gráficos</button>
   <button data-v="bio"><svg viewBox="0 0 24 24"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg>Saúde</button>
@@ -512,6 +576,15 @@ const DEFAULT_SCHEDULE=[
 ];
 const REF_LBL={e2:"E2",prol:"Prolactina",freeT:"Testo livre",shbg:"SHBG",tt:"Testo total",dht:"DHT",hct:"Hematócrito",hdl:"HDL",ldl:"LDL",vldl:"VLDL",tg:"Triglicérides",tgo:"TGO",tgp:"TGP",ggt:"GGT",ur:"Ureia",cr:"Creatinina",cys:"Cistatina C",fer:"Ferritina"};
 const CYCLE_EXEMPT=["e2","hct","tt","freeT","dht"]; // esperados altos sob protocolo
+const GLP1_SITES=["Abdômen D","Abdômen E","Coxa D","Coxa E","Braço D","Braço E"];
+const DEFAULT_GLP1=[
+  {name:"Semaglutida (Ozempic/Wegovy)",hl:7,color:"#22d3ee",doseTarget:0.25,cadence:7},
+  {name:"Tirzepatida (Mounjaro/Zepbound)",hl:5,color:"#a78bfa",doseTarget:2.5,cadence:7},
+  {name:"Retatrutida",hl:6,color:"#F59E0B",doseTarget:0.5,cadence:7},
+  {name:"Liraglutida (Saxenda/Victoza)",hl:0.55,color:"#f472b6",doseTarget:0.6,cadence:1},
+  {name:"Dulaglutida (Trulicity)",hl:5,color:"#34d399",doseTarget:0.75,cadence:7}
+];
+const GLP1_SX=["Vômito","Diarreia","Constipação","Refluxo/azia","Eructação","Distensão","Saciedade precoce","Fadiga","Cefaleia","Tontura","Hipoglicemia","Reação no local"];
 
 // ---------- state ----------
 let db=load();
@@ -523,8 +596,8 @@ function load(){
   return fresh();
 }
 function fresh(){
-  return {schemaVersion:2,injections:[],biometrics:[],labs:[],checkins:[],daily:{},
-    drugs:DEFAULT_DRUGS.map(d=>({...d})),suppSchedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),
+  return {schemaVersion:2,injections:[],biometrics:[],labs:[],checkins:[],daily:{},glp1:[],glp1sym:[],
+    drugs:DEFAULT_DRUGS.map(d=>({...d})),suppSchedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE)),glp1Drugs:DEFAULT_GLP1.map(d=>({...d})),
     settings:{warnDays:5,cycleMode:true,currentPhase:"Hipertrofia 2026-Q2",refs:{...DEFAULT_REFS},waterTarget:4000,examDays:120}};
 }
 function migrate(r){
@@ -538,6 +611,8 @@ function migrate(r){
   if(s.waterTarget==null)s.waterTarget=4000;
   if(s.examDays==null)s.examDays=120;
   r.daily=r.daily||{};
+  r.glp1=r.glp1||[];r.glp1sym=r.glp1sym||[];
+  r.glp1Drugs=(r.glp1Drugs&&r.glp1Drugs.length)?r.glp1Drugs:DEFAULT_GLP1.map(d=>({...d}));
   r.suppSchedule=(r.suppSchedule&&r.suppSchedule.length)?r.suppSchedule:JSON.parse(JSON.stringify(DEFAULT_SCHEDULE));
   r.drugs=(r.drugs&&r.drugs.length?r.drugs:DEFAULT_DRUGS).map(d=>({
     name:d.name,hl:d.hl,type:d.type||"inj",color:d.color||"#cbd5e1",anc:!!d.anc,
@@ -588,6 +663,7 @@ $$("#nav button").forEach(b=>b.onclick=()=>{
   window.scrollTo(0,0);
   if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderCorr();}
   if(b.dataset.v==="diario")renderDiaryAll();
+  if(b.dataset.v==="glp1")renderGlp();
   if(b.dataset.v==="sites")renderBodyMap();
   if(b.dataset.v==="bio"){renderBioChart();renderMoodChart();renderLabTable();renderLabStatus();renderLabTrend();}
   if(b.dataset.v==="data"){renderDrugEditor();renderRefEditor();renderSnapList();}
@@ -943,6 +1019,123 @@ function renderLabTrend(){
   $("#trendDelta").innerHTML=dh;
 }
 
+// ---------- GLP-1 ----------
+let chGlpLevel,chGlpResult,gSelectedSite=null;
+function glpDrugByName(n){return db.glp1Drugs.find(d=>d.name===n);}
+function glpDaysSinceSite(site){const last=db.glp1.filter(i=>i.site===site).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];if(!last)return null;return Math.max(0,Math.floor((Date.now()-new Date(last.date))/864e5));}
+function glpSuggestSite(){let best=null,bd=-1;GLP1_SITES.forEach(s=>{const d=glpDaysSinceSite(s);const v=d==null?1e9:d;if(v>bd){bd=v;best=s;}});return best;}
+function fillGlpSelect(keep){const s=$("#gDrug");const cur=keep||s.value;s.innerHTML="";db.glp1Drugs.forEach(d=>s.add(new Option(d.name,d.name)));s.add(new Option("+ Outro (livre)","__custom__"));if(cur)s.value=cur;}
+function buildGlpSiteGrid(){const g=$("#gSiteGrid");g.innerHTML="";const sug=glpSuggestSite();GLP1_SITES.forEach(s=>{const days=glpDaysSinceSite(s);const b=document.createElement("button");b.type="button";b.className="site-btn"+(s===gSelectedSite?" sel":"");b.innerHTML=(s===sug?'<span class="sug">sugerido</span>':"")+s+`<small>${days==null?"nunca usado":days+"d atrás"}</small>`;b.onclick=()=>{gSelectedSite=s;$$("#gSiteGrid .site-btn").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};g.appendChild(b);});}
+function glpDrugContext(){const v=$("#gDrug").value;$("#gCustomBox").style.display=v==="__custom__"?"block":"none";const d=glpDrugByName(v);if(d&&d.doseTarget&&!$("#gDose").value)$("#gDose").value=d.doseTarget;gSelectedSite=glpSuggestSite();$("#gSugHint").textContent=gSelectedSite?"· sugerido: "+gSelectedSite:"";buildGlpSiteGrid();}
+$("#gDrug").onchange=()=>{$("#gDose").value="";glpDrugContext();};
+$("#gSave").onclick=()=>{
+  let drug=$("#gDrug").value;
+  if(drug==="__custom__"){drug=$("#gCustom").value.trim();if(!drug)return toast("Informe o análogo");if(!glpDrugByName(drug))db.glp1Drugs.push({name:drug,hl:6,color:"#cbd5e1",doseTarget:0,cadence:7});}
+  const dose=parseFloat($("#gDose").value);if(!dose||dose<=0)return toast("Informe a dose");
+  if(!gSelectedSite)return toast("Escolha o local");
+  let dt=$("#gDate").value?new Date($("#gDate").value):new Date();if(dt>new Date())dt=new Date();
+  db.glp1.push({id:uid(),drug,doseMg:dose,site:gSelectedSite,date:dt.toISOString(),note:$("#gNote").value.trim()});
+  save();$("#gDose").value="";$("#gNote").value="";gSelectedSite=null;$("#gDate").value=nowLocalInput();
+  fillGlpSelect(drug);$("#gCustom").value="";glpDrugContext();
+  renderGlpLog();renderGlpNext();renderGlpMap();renderGlpLevel();toast("Aplicação registrada ✓");
+};
+$("#gRepeat").onclick=()=>{const last=db.glp1.slice().sort((a,b)=>new Date(b.date)-new Date(a.date))[0];if(!last)return toast("Nenhuma anterior");fillGlpSelect(last.drug);$("#gDrug").value=last.drug;$("#gDose").value=last.doseMg;$("#gDate").value=nowLocalInput();glpDrugContext();gSelectedSite=glpSuggestSite();buildGlpSiteGrid();toast("Pré-preenchido — confira o sítio");};
+$("#gIcs").onclick=()=>{
+  const byDrug={};db.glp1.forEach(i=>{if(!byDrug[i.drug]||new Date(i.date)>new Date(byDrug[i.drug].date))byDrug[i.drug]=i;});
+  const pad=n=>String(n).padStart(2,"0");const f=d=>d.getUTCFullYear()+pad(d.getUTCMonth()+1)+pad(d.getUTCDate())+"T"+pad(d.getUTCHours())+pad(d.getUTCMinutes())+"00Z";
+  let ics="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Control//PT-BR//\r\n";
+  Object.keys(byDrug).forEach(k=>{const d=glpDrugByName(k)||{};const cad=Math.max(1,Math.round(d.cadence||7));const next=new Date(new Date(byDrug[k].date).getTime()+(d.cadence||7)*864e5);next.setHours(8,0,0,0);
+    ics+="BEGIN:VEVENT\r\nUID:"+uid()+"@control\r\nDTSTAMP:"+f(new Date())+"\r\nDTSTART:"+f(next)+"\r\nRRULE:FREQ=DAILY;INTERVAL="+cad+";COUNT=8\r\nSUMMARY:GLP-1: "+k+(d.doseTarget?" "+d.doseTarget+"mg":"")+"\r\nEND:VEVENT\r\n";});
+  ics+="END:VCALENDAR";const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="control_glp1.ics";a.click();toast("Calendário .ics gerado ✓");
+};
+function renderGlpLog(){
+  const list=db.glp1.slice().sort((a,b)=>new Date(b.date)-new Date(a.date));
+  $("#gLogCount").textContent=list.length+" registros";
+  const el=$("#gLog");if(!list.length){el.innerHTML='<div class="empty">Nenhuma aplicação ainda.</div>';return;}
+  el.innerHTML="";
+  list.slice(0,50).forEach(i=>{const c=(glpDrugByName(i.drug)||{}).color||PAL.muted;
+    const row=document.createElement("div");row.className="log-item";
+    row.innerHTML=`<div class="log-swatch" style="background:${c}"></div><div class="log-main"><div class="t">${i.drug}</div><div class="s">${i.site||"SC"} · ${fmtDate(i.date)}${i.note?" · "+i.note:""}</div></div><div class="log-dose">${i.doseMg} mg</div><button class="del">×</button>`;
+    row.querySelector(".del").onclick=()=>{db.glp1=db.glp1.filter(x=>x.id!==i.id);save();renderGlpLog();renderGlpNext();renderGlpMap();renderGlpLevel();toast("Excluído",()=>{db.glp1.push(i);save();renderGlpLog();renderGlpNext();renderGlpMap();renderGlpLevel();});};
+    el.appendChild(row);});
+}
+function renderGlpNext(){
+  const box=$("#gNextBox");const byDrug={};
+  db.glp1.forEach(i=>{if(!byDrug[i.drug]||new Date(i.date)>new Date(byDrug[i.drug].date))byDrug[i.drug]=i;});
+  const keys=Object.keys(byDrug);$("#gIcs").style.display=keys.length?"block":"none";
+  if(!keys.length){box.innerHTML='<div class="empty">Sem aplicações registradas.</div>';return;}
+  box.innerHTML="";
+  keys.forEach(k=>{const last=byDrug[k];const d=glpDrugByName(k)||{};const c=d.color||PAL.muted;const cad=d.cadence||7;
+    const next=new Date(new Date(last.date).getTime()+cad*864e5);const dd=Math.ceil((next-Date.now())/864e5);
+    const txt=dd<0?`atrasada ${-dd}d`:dd===0?"hoje":`em ${dd}d`;const col=dd<=0?PAL.red:dd<=1?PAL.amber:PAL.green;
+    const hist=db.glp1.filter(i=>i.drug===k).sort((a,b)=>new Date(b.date)-new Date(a.date));let n=0;for(const h of hist){if(h.doseMg===last.doseMg)n++;else break;}
+    const row=document.createElement("div");row.className="log-item";
+    row.innerHTML=`<div class="log-swatch" style="background:${c}"></div><div class="log-main"><div class="t">${k}</div><div class="s">${last.doseMg}mg · ${n}ª nesta dose · cad ${cad}d</div></div><div class="log-dose" style="color:${col}">${next.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}<br><span style="font-size:10px;font-weight:400">${txt}</span></div>`;
+    box.appendChild(row);});
+}
+function renderGlpMap(){
+  const m=$("#gBodyMap");m.innerHTML="";
+  GLP1_SITES.forEach(s=>{const d=glpDaysSinceSite(s);let col=PAL.green,txt=d==null?"—":d+"d";if(d!=null){if(d<4)col=PAL.red;else if(d<8)col=PAL.amber;}
+    const last=db.glp1.filter(i=>i.site===s).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+    const z=document.createElement("div");z.className="bm-zone";
+    z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div><div class="lbl">${s}</div><div class="days">${d==null?"nunca":"última: "+fmtD(last.date)}</div>`;
+    m.appendChild(z);});
+}
+function bindScale(el){el.querySelectorAll("button").forEach(b=>b.onclick=()=>{el.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");});}
+function buildGlpInputs(){
+  const app=$("#gApp");app.innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-v="${n}">${n}</button>`).join("");bindScale(app);
+  const nau=$("#gNau");nau.innerHTML=[0,1,2,3].map(n=>`<button type="button" data-v="${n}">${n}</button>`).join("");bindScale(nau);
+  const chips=$("#gChips");chips.innerHTML=GLP1_SX.map(s=>`<button type="button" class="chip-btn" data-sx="${s}">${s}</button>`).join("");
+  chips.querySelectorAll(".chip-btn").forEach(b=>b.onclick=()=>b.classList.toggle("on"));
+}
+$("#gSymSave").onclick=()=>{
+  const a=$("#gApp button.on"),nz=$("#gNau button.on");
+  const sx=[...$("#gChips").querySelectorAll(".chip-btn.on")].map(b=>b.dataset.sx);
+  const hr=parseFloat($("#gHr").value);const note=$("#gSymNote").value.trim();
+  if(!a&&!nz&&!sx.length&&isNaN(hr)&&!note)return toast("Registre algum sintoma");
+  db.glp1sym.push({id:uid(),date:($("#gSymDate").value||todayInput())+"T12:00:00",appetite:a?+a.dataset.v:null,nausea:nz?+nz.dataset.v:null,sx,hr:isNaN(hr)?null:hr,note});
+  save();
+  $$("#gApp button.on,#gNau button.on").forEach(b=>b.classList.remove("on"));$("#gChips").querySelectorAll(".chip-btn.on").forEach(b=>b.classList.remove("on"));
+  $("#gHr").value="";$("#gSymNote").value="";renderGlpResult();toast("Sintomas salvos ✓");
+};
+function glpTimeline(forecast){
+  const inj=db.glp1;if(!inj.length)return null;
+  const t0=new Date(Math.min(...inj.map(i=>+new Date(i.date))));t0.setHours(0,0,0,0);
+  const tEnd=new Date(Date.now()+(forecast||0)*864e5);let N=Math.ceil((tEnd-t0)/864e5)+1;const step=N>730?2:1;
+  const labels=[],days=[];for(let k=0;k<N;k+=step){const d=new Date(+t0+k*864e5);days.push(d);labels.push(d.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"}));}
+  return {t0,labels,days,stepDays:step};
+}
+function renderGlpLevel(){
+  const tl=glpTimeline(14);if(chGlpLevel)chGlpLevel.destroy();
+  if(!tl)return clearCanvas("chGlpLevel","registre aplicações");
+  const N=tl.days.length,drugs=[...new Set(db.glp1.map(i=>i.drug))],per={};drugs.forEach(d=>per[d]=new Array(N).fill(0));
+  db.glp1.forEach(i=>{const hl=(glpDrugByName(i.drug)||{}).hl||6;const k=Math.LN2/hl;const ti=+new Date(i.date);for(let x=0;x<N;x++){const dt=(+tl.days[x]-ti)/864e5;if(dt>=0)per[i.drug][x]+=i.doseMg*Math.exp(-k*dt);}});
+  const nowIdx=tl.days.reduce((a,d,x)=>+d<=Date.now()?x:a,0);
+  const ds=[];drugs.forEach(d=>{const c=(glpDrugByName(d)||{}).color||PAL.muted;ds.push(...splitForecast(per[d],nowIdx,c,d));});
+  const doseArr=new Array(N).fill(null);db.glp1.forEach(i=>{const x=Math.round((+new Date(i.date)-tl.t0)/864e5/tl.stepDays);if(x>=0&&x<N)doseArr[x]=(doseArr[x]||0)+i.doseMg;});
+  ds.push({type:"line",label:"Dose (mg)",data:doseArr,borderColor:"#e8e9ec",backgroundColor:"#e8e9ec",pointRadius:5,pointStyle:"rectRot",showLine:false,yAxisID:"y1"});
+  chGlpLevel=new Chart($("#chGlpLevel"),{type:"line",data:{labels:tl.labels,datasets:ds},
+    options:{...baseOpts,interaction:{mode:"index",intersect:false},elements:{point:{radius:0}},
+      plugins:{legend:{labels:{color:PAL.muted,font:{family:"IBM Plex Mono",size:10},boxWidth:12,padding:6,filter:it=>!it.text.endsWith("·proj")}}},
+      scales:{x:baseOpts.scales.x,y:{...baseOpts.scales.y,title:{display:true,text:"mg-eq",color:PAL.muted,font:{size:9}}},y1:{position:"right",beginAtZero:true,ticks:{color:PAL.muted,font:{size:10,family:"IBM Plex Mono"}},grid:{drawOnChartArea:false},title:{display:true,text:"mg",color:PAL.muted,font:{size:9}}}}}});
+}
+function renderGlpResult(){
+  const tl=glpTimeline(0);if(chGlpResult)chGlpResult.destroy();
+  if(!tl)return clearCanvas("chGlpResult","sem dados");
+  const N=tl.days.length;const idxOf=iso=>{const x=Math.round((+new Date(iso)-tl.t0)/864e5/tl.stepDays);return x>=0&&x<N?x:null;};
+  const weight=new Array(N).fill(null),app=new Array(N).fill(null),nau=new Array(N).fill(null);
+  db.biometrics.forEach(b=>{if(b.weight==null)return;const x=idxOf(b.date);if(x!=null)weight[x]=b.weight;});
+  db.glp1sym.forEach(s=>{const x=idxOf(s.date);if(x==null)return;if(s.appetite!=null)app[x]=s.appetite;if(s.nausea!=null)nau[x]=s.nausea;});
+  chGlpResult=new Chart($("#chGlpResult"),{data:{labels:tl.labels,datasets:[
+    {type:"line",label:"Peso (kg)",data:weight,borderColor:PAL.amber,backgroundColor:PAL.amber,borderWidth:2,tension:.3,pointRadius:3,spanGaps:true,yAxisID:"y"},
+    {type:"line",label:"Apetite",data:app,borderColor:PAL.blue,backgroundColor:PAL.blue,borderWidth:1.8,tension:.3,pointRadius:3,spanGaps:true,yAxisID:"y1"},
+    {type:"line",label:"Náusea",data:nau,borderColor:PAL.red,backgroundColor:PAL.red,borderWidth:1.8,tension:.3,pointRadius:3,spanGaps:true,yAxisID:"y1"}
+  ]},options:{...baseOpts,scales:{x:baseOpts.scales.x,
+    y:{...baseOpts.scales.y,position:"left",title:{display:true,text:"kg",color:PAL.muted,font:{size:9}}},
+    y1:{position:"right",min:0,max:5,ticks:{color:PAL.muted,font:{size:10,family:"IBM Plex Mono"},stepSize:1},grid:{drawOnChartArea:false},title:{display:true,text:"0–5",color:PAL.muted,font:{size:9}}}}}});
+}
+function renderGlp(){fillGlpSelect();glpDrugContext();renderGlpLog();renderGlpNext();renderGlpMap();renderGlpLevel();renderGlpResult();}
+
 // ---------- BODY MAP ----------
 function renderBodyMap(){
   $("#warnDisp").textContent=db.settings.warnDays;
@@ -1263,9 +1456,9 @@ function updatePhaseChip(){const p=db.settings.currentPhase;$("#phaseChip").inne
 
 // ---------- init ----------
 function initAll(){
-  fillDrugSelect();buildSiteGrid();buildCheckScales();buildSleepScale();
+  fillDrugSelect();buildSiteGrid();buildCheckScales();buildSleepScale();buildGlpInputs();fillGlpSelect();
   diaDate=todayInput();$("#diaDate").value=diaDate;
-  $("#inDate").value=nowLocalInput();
+  $("#inDate").value=nowLocalInput();$("#gDate").value=nowLocalInput();$("#gSymDate").value=todayInput();
   $("#bDate").value=todayInput();$("#lDate").value=todayInput();$("#cDate").value=todayInput();
   $("#setWarn").value=db.settings.warnDays;$("#setPhase").value=db.settings.currentPhase;$("#setCycle").checked=db.settings.cycleMode;$("#setWater").value=db.settings.waterTarget;$("#setExam").value=db.settings.examDays;
   fillTrendMarker();
