@@ -221,6 +221,7 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 
   <div class="card">
     <h2>Próxima dose <span class="hint" id="icsBtnWrap"></span></h2>
+    <div id="dueEaa"></div>
     <div id="nextDoseBox"><div class="empty">Sem aplicações registradas.</div></div>
     <button class="btn btn-ghost btn-sm" id="btnIcs" style="width:100%;margin-top:11px;display:none">📅 Exportar próximas doses (.ics)</button>
   </div>
@@ -319,6 +320,7 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 
   <div class="card">
     <h2>Próxima dose & titulação</h2>
+    <div id="dueGlp"></div>
     <div id="gNextBox"><div class="empty">Sem aplicações registradas.</div></div>
     <button class="btn btn-ghost btn-sm" id="gIcs" style="width:100%;margin-top:11px;display:none">📅 Exportar próximas doses (.ics)</button>
   </div>
@@ -400,6 +402,19 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
     <h2>Estado de equilíbrio <span class="hint">teórico, do protocolo</span></h2>
     <div class="scrollx" id="ssTable"></div>
     <div class="note">Calculado a partir do protocolo de cada droga (dose-alvo, cadência, ½-vida): Cmáx/Cmín no steady-state, flutuação pico-vale e tempo até ~90% do platô. Edite cadência em <b>Dados</b> para comparar EOD × E3D. Ferramenta de visualização — decisões com o médico.</div>
+  </div>
+  <div class="card">
+    <h2>Adesão ao protocolo <span class="hint">EAA + GLP-1</span></h2>
+    <div class="seg" id="adProtSeg"><button data-win="30" class="on">30d</button><button data-win="90">90d</button><button data-win="0">Tudo</button></div>
+    <div id="adProtIndex"></div>
+    <hr>
+    <label>Calendário & regularidade</label>
+    <select id="adProtDrug"></select>
+    <div class="kpi" id="adProtKpi" style="margin-top:11px"></div>
+    <div class="heat" id="adProtHeat"></div>
+    <div class="legend"><span><i style="background:#34d399"></i>no prazo</span><span><i style="background:#7f1d1d"></i>esperada e faltou</span><span><i style="background:#2a2d33"></i>não esperada</span></div>
+    <div id="adProtGaps" style="margin-top:10px"></div>
+    <div class="note">Índice = aplicações ÷ esperadas (janela ÷ cadência) por droga. Calendário ancorado na 1ª aplicação, com tolerância de ±1 dia. Verde = dose no prazo; vermelho = dia esperado sem aplicação próxima. Edite a cadência em <b>Dados</b>.</div>
   </div>
   <div class="card">
     <h2>Correlação labs × carga</h2>
@@ -575,7 +590,7 @@ const DEFAULT_SCHEDULE=[
   {id:"b7",time:"22:30",name:"Ferro isolado",note:"Jejum 2h antes / 1h depois. Sem minerais, café, chá ou lácteos.",items:[{id:"fe",name:"Bisglicinato ferroso 100mg + Vit C 500mg"}]}
 ];
 const REF_LBL={e2:"E2",prol:"Prolactina",freeT:"Testo livre",shbg:"SHBG",tt:"Testo total",dht:"DHT",hct:"Hematócrito",hdl:"HDL",ldl:"LDL",vldl:"VLDL",tg:"Triglicérides",tgo:"TGO",tgp:"TGP",ggt:"GGT",ur:"Ureia",cr:"Creatinina",cys:"Cistatina C",fer:"Ferritina"};
-const CYCLE_EXEMPT=["e2","hct","tt","freeT","dht"]; // esperados altos sob protocolo
+const CYCLE_EXEMPT=["e2","tt","freeT","dht"]; // esperados altos sob protocolo (Hct mantido sinalizando — marcador de segurança)
 const GLP1_SITES=["Abdômen D","Abdômen E","Coxa D","Coxa E","Braço D","Braço E"];
 const DEFAULT_GLP1=[
   {name:"Semaglutida (Ozempic/Wegovy)",hl:7,color:"#22d3ee",doseTarget:0.25,cadence:7},
@@ -661,7 +676,7 @@ $$("#nav button").forEach(b=>b.onclick=()=>{
   $$(".view").forEach(v=>v.classList.remove("active"));
   $("#v-"+b.dataset.v).classList.add("active");
   window.scrollTo(0,0);
-  if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderCorr();}
+  if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderProtocolAdherence();renderCorr();}
   if(b.dataset.v==="diario")renderDiaryAll();
   if(b.dataset.v==="glp1")renderGlp();
   if(b.dataset.v==="sites")renderBodyMap();
@@ -793,10 +808,12 @@ function renderNextDose(){
   $("#btnIcs").style.display=keys.length?"block":"none";
   if(!keys.length){box.innerHTML='<div class="empty">Sem aplicações registradas.</div>';return;}
   box.innerHTML="";
+  const due=[];
   keys.forEach(k=>{
     const last=byDrug[k];const d=drugByName(k)||{};const c=d.color||PAL.muted;const cad=d.cadence||2;
     const next=new Date(new Date(last.date).getTime()+cad*864e5);
     const dd=Math.ceil((next-Date.now())/864e5);
+    if(dd<=0)due.push({k,dd});
     const txt=dd<0?`atrasada ${-dd}d`:dd===0?"hoje":`em ${dd}d`;
     const col=dd<=0?PAL.red:dd<=1?PAL.amber:PAL.green;
     const row=document.createElement("div");row.className="log-item";
@@ -806,6 +823,13 @@ function renderNextDose(){
       <div class="log-dose" style="color:${col}">${next.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}<br><span style="font-size:10px;font-weight:400">${txt}</span></div>`;
     box.appendChild(row);
   });
+  renderDueBanner("#dueEaa",due);
+}
+function renderDueBanner(sel,due){
+  const el=$(sel);if(!el)return;
+  if(!due.length){el.innerHTML="";return;}
+  const txt=due.map(x=>x.dd<0?`${x.k} (${-x.dd}d atrasada)`:x.k).join(" · ");
+  el.innerHTML=`<div class="note warn" style="margin-top:0;margin-bottom:12px">⚠ Dose esperada ainda não registrada: <b>${txt}</b></div>`;
 }
 // ICS export
 $("#btnIcs").onclick=()=>{
@@ -935,9 +959,10 @@ function renderDiaryChart(){
 // ---------- ADESÃO (suplementos) ----------
 function dkey(d){d=new Date(d);const z=n=>String(n).padStart(2,"0");return d.getFullYear()+"-"+z(d.getMonth()+1)+"-"+z(d.getDate());}
 function scheduleTotal(){return (db.suppSchedule||[]).reduce((s,b)=>s+b.items.length,0);}
-function takenCount(k){const d=db.daily&&db.daily[k];if(!d||!d.supps)return 0;return Object.keys(d.supps).filter(x=>d.supps[x]).length;}
+function scheduledIds(){const s=new Set();(db.suppSchedule||[]).forEach(b=>b.items.forEach(it=>s.add(it.id)));return s;}
+function takenCount(k){const d=db.daily&&db.daily[k];if(!d||!d.supps)return 0;const ids=scheduledIds();return Object.keys(d.supps).filter(x=>d.supps[x]&&ids.has(x)).length;}
 function hasRecord(k){const d=db.daily&&db.daily[k];return !!(d&&d.supps&&Object.keys(d.supps).length);}
-function adhPct(k){const t=scheduleTotal();return t?takenCount(k)/t:0;}
+function adhPct(k){const t=scheduleTotal();return t?Math.min(1,takenCount(k)/t):0;}
 function avgAdh(n){const z=new Date();z.setHours(12,0,0,0);let s=0;for(let i=0;i<n;i++){const dd=new Date(z);dd.setDate(z.getDate()-i);s+=adhPct(dkey(dd));}return s/n;}
 function computeStreak(){
   const z=new Date();z.setHours(12,0,0,0);let cur=0;
@@ -1065,13 +1090,16 @@ function renderGlpNext(){
   const keys=Object.keys(byDrug);$("#gIcs").style.display=keys.length?"block":"none";
   if(!keys.length){box.innerHTML='<div class="empty">Sem aplicações registradas.</div>';return;}
   box.innerHTML="";
+  const due=[];
   keys.forEach(k=>{const last=byDrug[k];const d=glpDrugByName(k)||{};const c=d.color||PAL.muted;const cad=d.cadence||7;
     const next=new Date(new Date(last.date).getTime()+cad*864e5);const dd=Math.ceil((next-Date.now())/864e5);
+    if(dd<=0)due.push({k,dd});
     const txt=dd<0?`atrasada ${-dd}d`:dd===0?"hoje":`em ${dd}d`;const col=dd<=0?PAL.red:dd<=1?PAL.amber:PAL.green;
     const hist=db.glp1.filter(i=>i.drug===k).sort((a,b)=>new Date(b.date)-new Date(a.date));let n=0;for(const h of hist){if(h.doseMg===last.doseMg)n++;else break;}
     const row=document.createElement("div");row.className="log-item";
     row.innerHTML=`<div class="log-swatch" style="background:${c}"></div><div class="log-main"><div class="t">${k}</div><div class="s">${last.doseMg}mg · ${n}ª nesta dose · cad ${cad}d</div></div><div class="log-dose" style="color:${col}">${next.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"})}<br><span style="font-size:10px;font-weight:400">${txt}</span></div>`;
     box.appendChild(row);});
+  renderDueBanner("#dueGlp",due);
 }
 function renderGlpMap(){
   const m=$("#gBodyMap");m.innerHTML="";
@@ -1135,6 +1163,76 @@ function renderGlpResult(){
     y1:{position:"right",min:0,max:5,ticks:{color:PAL.muted,font:{size:10,family:"IBM Plex Mono"},stepSize:1},grid:{drawOnChartArea:false},title:{display:true,text:"0–5",color:PAL.muted,font:{size:9}}}}}});
 }
 function renderGlp(){fillGlpSelect();glpDrugContext();renderGlpLog();renderGlpNext();renderGlpMap();renderGlpLevel();renderGlpResult();}
+
+// ---------- ADESÃO AO PROTOCOLO ----------
+let adProtWin=30, adProtSel=null;
+function loggedProtocolDrugs(){
+  const map=new Map();
+  db.injections.forEach(i=>{const d=drugByName(i.drug);if(d&&!d.anc&&!map.has(i.drug))map.set(i.drug,{name:i.drug,cadence:d.cadence||2,color:d.color||PAL.muted,kind:'eaa'});});
+  db.glp1.forEach(i=>{const d=glpDrugByName(i.drug);if(!map.has(i.drug))map.set(i.drug,{name:i.drug,cadence:(d&&d.cadence)||7,color:(d&&d.color)||PAL.muted,kind:'glp1'});});
+  return [...map.values()];
+}
+function protocolDoseDays(name,kind){
+  const arr=kind==='glp1'?db.glp1:db.injections;
+  return arr.filter(i=>i.drug===name).map(i=>{const d=new Date(i.date);d.setHours(12,0,0,0);return +d;}).sort((a,b)=>a-b);
+}
+function renderProtocolAdherence(){
+  const drugs=loggedProtocolDrugs();const idx=$("#adProtIndex");
+  if(!drugs.length){idx.innerHTML='<div class="empty">Registre aplicações de EAA ou GLP-1.</div>';$("#adProtKpi").innerHTML="";$("#adProtHeat").innerHTML="";$("#adProtGaps").innerHTML="";$("#adProtDrug").innerHTML="";return;}
+  idx.innerHTML="";const now=Date.now();
+  drugs.forEach(dr=>{
+    const days=protocolDoseDays(dr.name,dr.kind);let actual,expected,label;
+    if(adProtWin===0){const span=Math.max(1,(now-days[0])/864e5);expected=Math.max(1,Math.round(span/dr.cadence)+1);actual=days.length;label="desde 1ª";}
+    else{const cut=now-adProtWin*864e5;actual=days.filter(t=>t>=cut).length;expected=Math.max(1,Math.round(adProtWin/dr.cadence));label=adProtWin+"d";}
+    const pct=Math.min(150,Math.round(actual/expected*100));
+    const col=pct>=90&&pct<=110?PAL.green:pct>=70?PAL.amber:PAL.red;
+    const row=document.createElement("div");row.className="wk";
+    row.innerHTML=`<div class="top"><b style="font-size:12.5px">${dr.name}</b><span class="mg">${actual}/${expected} <span class="muted" style="font-weight:400">(${label})</span></span></div>
+      <div class="bar"><i style="width:${Math.min(100,pct)}%;background:${col}"></i></div><div class="pct">${pct}% da frequência esperada · cad ${dr.cadence}d</div>`;
+    idx.appendChild(row);
+  });
+  const sel=$("#adProtDrug");const cur=adProtSel&&drugs.some(d=>d.name===adProtSel)?adProtSel:drugs[0].name;
+  sel.innerHTML="";drugs.forEach(d=>sel.add(new Option(d.name,d.name)));sel.value=cur;adProtSel=cur;
+  renderProtCalendar();
+}
+function renderProtCalendar(){
+  const dr=loggedProtocolDrugs().find(d=>d.name===adProtSel);
+  const kpi=$("#adProtKpi"),heat=$("#adProtHeat"),gaps=$("#adProtGaps");
+  if(!dr){kpi.innerHTML="";heat.innerHTML="";gaps.innerHTML="";return;}
+  const days=protocolDoseDays(dr.name,dr.kind);const tol=1,cad=dr.cadence;
+  const today=new Date();today.setHours(12,0,0,0);const T=+today;
+  const anchor=days[0];const slots=[];for(let t=anchor;t<=T+tol*864e5;t+=cad*864e5)slots.push(t);
+  const doseSet=new Set(days.map(t=>dkey(new Date(t))));
+  let hits=0,past=0;
+  slots.forEach(s=>{if(s>T+tol*864e5)return;past++;if(days.some(t=>Math.abs(t-s)<=tol*864e5))hits++;});
+  const onTime=past?Math.round(hits/past*100):0;
+  const ints=[];for(let i=1;i<days.length;i++)ints.push((days[i]-days[i-1])/864e5);
+  const meanInt=ints.length?ints.reduce((a,b)=>a+b,0)/ints.length:null;
+  const dev=ints.length?ints.reduce((a,b)=>a+Math.abs(b-cad),0)/ints.length:null;
+  kpi.innerHTML=`<div class="box"><div class="v">${onTime}%</div><div class="k">no prazo</div></div>
+    <div class="box"><div class="v">${meanInt!=null?meanInt.toFixed(1):"—"}</div><div class="k">interv. (alvo ${cad}d)</div></div>
+    <div class="box"><div class="v">${dev!=null?"±"+dev.toFixed(1):"—"}</div><div class="k">desvio</div></div>`;
+  heat.innerHTML="";
+  const z=new Date(today);const start=new Date(z);start.setDate(z.getDate()-83);start.setDate(start.getDate()-start.getDay());
+  const end=new Date(z);end.setDate(z.getDate()+(6-z.getDay()));
+  const slotKeys=new Set(slots.map(s=>dkey(new Date(s))));
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const k=dkey(d);const cell=document.createElement("div");cell.className="cell";
+    if(d>z){cell.classList.add("future");}
+    else{const tk=+new Date(k+"T12:00:00");let bg="#2a2d33",title=fmtD(k+"T12:00:00")+" — ";
+      if(doseSet.has(k)){bg="#34d399";title+="aplicada";}
+      else if(slotKeys.has(k)){if(days.some(t=>Math.abs(t-tk)<=tol*864e5)){bg="#34d399";title+="no prazo (±1d)";}else{bg="#7f1d1d";title+="esperada e faltou";}}
+      else title+="não esperada";
+      cell.style.background=bg;cell.title=title;}
+    heat.appendChild(cell);
+  }
+  const gapList=[];for(let i=1;i<days.length;i++){const gap=(days[i]-days[i-1])/864e5;if(gap>cad*1.5)gapList.push({from:days[i-1],to:days[i],gap:Math.round(gap)});}
+  gaps.innerHTML=gapList.length
+    ? '<div class="muted" style="font-size:11px;margin-bottom:5px">Lacunas (intervalo &gt; 1,5× cadência):</div>'+gapList.slice(-6).reverse().map(g=>`<div style="font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:var(--muted);padding:2px 0">${fmtD(new Date(g.from).toISOString())} → ${fmtD(new Date(g.to).toISOString())}: <b style="color:var(--red)">${g.gap}d</b></div>`).join("")
+    : '<div class="muted" style="font-size:11px">Sem lacunas relevantes.</div>';
+}
+$("#adProtSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{$("#adProtSeg .on").classList.remove("on");b.classList.add("on");adProtWin=+b.dataset.win;renderProtocolAdherence();});
+$("#adProtDrug").onchange=e=>{adProtSel=e.target.value;renderProtCalendar();};
 
 // ---------- BODY MAP ----------
 function renderBodyMap(){
@@ -1420,15 +1518,24 @@ $("#saveSet").onclick=()=>{
   db.settings.examDays=+$("#setExam").value||120;
   save();renderNextDose();renderLabTable();renderLabStatus();updatePhaseChip();toast("Configurações salvas ✓");
 };
+function snapSummary(slot){
+  try{const s=JSON.parse(localStorage.getItem("control_snap_"+slot));if(!s)return null;
+    return {inj:(s.injections||[]).length,glp:(s.glp1||[]).length,labs:(s.labs||[]).length,dias:Object.keys(s.daily||{}).length};
+  }catch(e){return null;}
+}
 function renderSnapList(){
   const el=$("#snapList");const meta=(()=>{try{return JSON.parse(localStorage.getItem("control_snapmeta")||"[]");}catch(e){return[];}})();
   if(!meta.length){el.innerHTML='<div class="muted">Nenhum snapshot ainda (gerado automaticamente ao salvar).</div>';return;}
   el.innerHTML="";meta.slice().reverse().forEach(m=>{
+    const s=snapSummary(m.slot);
+    const sub=s?`${s.inj} aplic. · ${s.glp} GLP-1 · ${s.labs} exames · ${s.dias} dias`:"conteúdo indisponível";
     const row=document.createElement("div");row.className="log-item";
-    row.innerHTML=`<div class="log-main"><div class="t" style="font-size:13px">${new Date(m.ts).toLocaleString("pt-BR")}</div></div>
+    row.innerHTML=`<div class="log-main"><div class="t" style="font-size:13px">${new Date(m.ts).toLocaleString("pt-BR")}</div><div class="s">${sub}</div></div>
       <button class="btn-ghost btn-sm" style="padding:6px 12px">Restaurar</button>`;
     row.querySelector("button").onclick=()=>{
-      if(confirm("Restaurar este snapshot? Substitui os dados atuais."))
+      const c=snapSummary(m.slot);
+      const msg="Restaurar este snapshot? Substitui TODOS os dados atuais por:\n"+(c?`${c.inj} aplicações · ${c.glp} GLP-1 · ${c.labs} exames · ${c.dias} dias de diário.`:"(conteúdo indisponível)")+"\nO estado atual será perdido (faça um Exportar JSON antes, se quiser).";
+      if(confirm(msg))
         try{db=migrate(JSON.parse(localStorage.getItem("control_snap_"+m.slot)));save();initAll();toast("Snapshot restaurado ✓");}catch(e){toast("Falha ao restaurar");}
     };
     el.appendChild(row);
