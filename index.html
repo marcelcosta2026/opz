@@ -76,10 +76,11 @@ button{font-family:inherit;cursor:pointer;border:none}
 .site-btn .star{color:var(--green);font-size:9.5px}
 .site-btn small{color:var(--muted);font-size:9.5px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;margin:0}
 .site-btn.sel small{color:var(--amber)}
-.bodymap{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
-.bm-zone{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 6px;width:calc(33.33% - 4px);min-width:88px}
-.bm-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11px;color:#111}
-.bm-zone .lbl{font-size:10.5px;text-align:center;line-height:1.15;color:var(--muted)}
+.bodymap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%}
+.bm-zone{display:flex;flex-direction:row;align-items:center;gap:10px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;min-width:0}
+.bm-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11px;color:#111;flex-shrink:0}
+.bm-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bm-zone .lbl{font-size:12.5px;text-align:left;line-height:1.2;color:var(--txt);font-weight:500;word-break:normal;overflow-wrap:normal}
 .bm-zone .days{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted)}
 .legend{display:flex;gap:14px;justify-content:center;font-size:10.5px;color:var(--muted);margin-top:12px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace}
 .legend span{display:inline-flex;align-items:center;gap:5px}
@@ -1116,7 +1117,7 @@ function renderGlpMap(){
   GLP1_SITES.forEach(s=>{const d=glpDaysSinceSite(s);let col=PAL.green,txt=d==null?"—":d+"d";if(d!=null){if(d<4)col=PAL.red;else if(d<8)col=PAL.amber;}
     const last=siteLastInfo(s);
     const z=document.createElement("div");z.className="bm-zone";
-    z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div><div class="lbl">${s}</div><div class="days">${last?"última: "+fmtD(last.date)+" · "+last.kind:"nunca"}</div>`;
+    z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div><div class="bm-info"><div class="lbl">${s}</div><div class="days">${last?"última: "+fmtD(last.date)+" · "+last.kind:"nunca"}</div></div>`;
     m.appendChild(z);});
 }
 function bindScale(el){el.querySelectorAll("button").forEach(b=>b.onclick=()=>{el.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");});}
@@ -1290,7 +1291,7 @@ function renderBodyMap(){
     const last=siteLastInfo(s);
     const z=document.createElement("div");z.className="bm-zone";
     z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div>
-      <div class="lbl">${s}</div><div class="days">${last?"última: "+fmtD(last.date)+" · "+last.kind:"nunca"}</div>`;
+      <div class="bm-info"><div class="lbl">${s}</div><div class="days">${last?"última: "+fmtD(last.date)+" · "+last.kind:"nunca"}</div></div>`;
     m.appendChild(z);
   });
 }
