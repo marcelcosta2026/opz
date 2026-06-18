@@ -69,17 +69,18 @@ button{font-family:inherit;cursor:pointer;border:none}
 .btn:active{transform:scale(.985)}
 .btn-ghost{background:var(--panel-2);color:var(--txt);border:1px solid var(--line)}
 .btn-sm{padding:9px 12px;font-size:13px;width:auto}
-.site-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:2px}
-.site-btn{background:var(--panel-2);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:13px 10px;font-size:13.5px;color:var(--txt);text-align:left;font-weight:500;transition:.12s;position:relative}
+.site-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
+.site-btn{background:var(--panel-2);border:1.5px solid var(--line);border-radius:var(--r-sm);padding:7px 9px;font-size:11.5px;color:var(--txt);text-align:left;font-weight:500;transition:.12s;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .site-btn.sel{border-color:var(--amber);background:rgba(245,158,11,.12);color:var(--amber-soft)}
-.site-btn small{display:block;color:var(--muted);font-size:10.5px;font-family:'IBM Plex Mono',monospace;margin-top:3px}
+.site-btn .snm{display:flex;align-items:center;gap:4px;line-height:1.15}
+.site-btn .star{color:var(--green);font-size:9.5px}
+.site-btn small{color:var(--muted);font-size:9.5px;font-family:'IBM Plex Mono',monospace;white-space:nowrap;margin:0}
 .site-btn.sel small{color:var(--amber)}
-.site-btn .sug{position:absolute;top:7px;right:8px;font-size:8.5px;background:var(--green);color:#0a2018;padding:1px 6px;border-radius:20px;font-family:'IBM Plex Mono',monospace;font-weight:600}
-.bodymap{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-.bm-zone{display:flex;flex-direction:column;align-items:center;gap:5px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:11px 8px;width:calc(33.33% - 5px);min-width:96px}
-.bm-dot{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;color:#111}
-.bm-zone .lbl{font-size:11px;text-align:center;line-height:1.2;color:var(--muted)}
-.bm-zone .days{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--muted)}
+.bodymap{display:flex;gap:5px;justify-content:center;flex-wrap:wrap}
+.bm-zone{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px 6px;width:calc(33.33% - 4px);min-width:88px}
+.bm-dot{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11px;color:#111}
+.bm-zone .lbl{font-size:10.5px;text-align:center;line-height:1.15;color:var(--muted)}
+.bm-zone .days{font-family:'IBM Plex Mono',monospace;font-size:9px;color:var(--muted)}
 .legend{display:flex;gap:14px;justify-content:center;font-size:10.5px;color:var(--muted);margin-top:12px;flex-wrap:wrap;font-family:'IBM Plex Mono',monospace}
 .legend span{display:inline-flex;align-items:center;gap:5px}
 .legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
@@ -212,6 +213,17 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
       <input id="inNote" placeholder="—">
     </div>
     <button class="btn" id="btnSave">Registrar aplicação</button>
+  </div>
+
+  <div class="card">
+    <h2>Rotação de sítios <span class="hint">dias desde a última · EAA+GLP-1</span></h2>
+    <div class="bodymap" id="bodyMap"></div>
+    <div class="legend">
+      <span><i style="background:var(--green)"></i>livre</span>
+      <span><i style="background:var(--amber)"></i>recente</span>
+      <span><i style="background:var(--red)"></i>reuso (&lt; <b id="warnDisp">5</b>d)</span>
+    </div>
+    <div class="note">Alerta visual ao reutilizar um sítio dentro da janela — profilaxia de fibrose / lipo-hipertrofia. Monitoração <b>compartilhada entre EAA e GLP-1</b> (o mesmo ponto físico conta nos dois). Janela editável em <b>Dados</b>.</div>
   </div>
 
   <div class="card">
@@ -365,19 +377,6 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 </section>
 
 <!-- ============ ROTAÇÃO ============ -->
-<section class="view" id="v-sites">
-  <div class="card">
-    <h2>Rotação de sítios <span class="hint">dias desde a última</span></h2>
-    <div class="bodymap" id="bodyMap"></div>
-    <div class="legend">
-      <span><i style="background:var(--green)"></i>livre</span>
-      <span><i style="background:var(--amber)"></i>recente</span>
-      <span><i style="background:var(--red)"></i>reuso (&lt; <b id="warnDisp">5</b>d)</span>
-    </div>
-    <div class="note">Alerta visual ao reutilizar um sítio dentro da janela — profilaxia de fibrose / lipo-hipertrofia. Janela editável em <b>Dados</b>.</div>
-  </div>
-</section>
-
 <!-- ============ GRÁFICOS ============ -->
 <section class="view" id="v-charts">
   <div class="card phase-sel">
@@ -549,10 +548,9 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 </main>
 
 <nav id="nav">
-  <button data-v="apply" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Aplicar</button>
+  <button data-v="apply" class="on"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>EAA</button>
   <button data-v="diario"><svg viewBox="0 0 24 24"><path d="M9 11l3 3 8-8"/><path d="M20 12v6a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/></svg>Diário</button>
   <button data-v="glp1"><svg viewBox="0 0 24 24"><path d="M12 2s5 5.5 5 10a5 5 0 01-10 0c0-4.5 5-10 5-10z"/></svg>GLP-1</button>
-  <button data-v="sites"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a4 4 0 014-4h4a4 4 0 014 4v2"/></svg>Rotação</button>
   <button data-v="charts"><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 14l3-4 3 3 4-6"/></svg>Gráficos</button>
   <button data-v="bio"><svg viewBox="0 0 24 24"><path d="M3 12h4l2 6 4-12 2 6h6"/></svg>Saúde</button>
   <button data-v="data"><svg viewBox="0 0 24 24"><path d="M4 7V5a2 2 0 012-2h12a2 2 0 012 2v2M4 7h16M4 7v12a2 2 0 002 2h12a2 2 0 002-2V7M9 11h6"/></svg>Dados</button>
@@ -564,7 +562,7 @@ hr{border:none;border-top:1px solid var(--line);margin:14px 0}
 "use strict";
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 const KEY="control_v2", OLD_KEY="ciclolog_v1";
-const SITES=["Deltóide D","Deltóide E","Vasto Lateral D","Vasto Lateral E","Ventroglúteo D","Ventroglúteo E"];
+const SITES=["Deltóide D","Deltóide E","Vasto Lateral D","Vasto Lateral E","Ventroglúteo D","Ventroglúteo E","Abdômen D","Abdômen E","Flanco D","Flanco E","Dorsal D","Dorsal E"];
 const PAL={amber:"#F59E0B",amber2:"#fbbf24",blue:"#60a5fa",violet:"#a78bfa",green:"#34d399",pink:"#f472b6",red:"#f87171",muted:"#9aa0a8"};
 
 const DEFAULT_DRUGS=[
@@ -596,7 +594,7 @@ const DEFAULT_SCHEDULE=[
 ];
 const REF_LBL={e2:"E2",prol:"Prolactina",freeT:"Testo livre",shbg:"SHBG",tt:"Testo total",dht:"DHT",hct:"Hematócrito",hdl:"HDL",ldl:"LDL",vldl:"VLDL",tg:"Triglicérides",tgo:"TGO",tgp:"TGP",ggt:"GGT",ur:"Ureia",cr:"Creatinina",cys:"Cistatina C",fer:"Ferritina"};
 const CYCLE_EXEMPT=["e2","tt","freeT","dht"]; // esperados altos sob protocolo (Hct mantido sinalizando — marcador de segurança)
-const GLP1_SITES=["Abdômen D","Abdômen E","Coxa D","Coxa E","Braço D","Braço E"];
+const GLP1_SITES=["Abdômen D","Abdômen E","Coxa D","Coxa E","Braço D","Braço E","Flanco D","Flanco E","Dorsal D","Dorsal E"];
 const DEFAULT_GLP1=[
   {name:"Semaglutida (Ozempic/Wegovy)",hl:7,color:"#22d3ee",doseTarget:0.25,cadence:7},
   {name:"Tirzepatida (Mounjaro/Zepbound)",hl:5,color:"#a78bfa",doseTarget:2.5,cadence:7},
@@ -681,10 +679,10 @@ $$("#nav button").forEach(b=>b.onclick=()=>{
   $$(".view").forEach(v=>v.classList.remove("active"));
   $("#v-"+b.dataset.v).classList.add("active");
   window.scrollTo(0,0);
+  if(b.dataset.v==="apply"){buildSiteGrid();renderBodyMap();}
   if(b.dataset.v==="charts"){fillPhaseFilter();renderFreq();renderConc();renderSS();renderUsagePeriods();renderProtocolAdherence();renderCorr();}
   if(b.dataset.v==="diario")renderDiaryAll();
   if(b.dataset.v==="glp1")renderGlp();
-  if(b.dataset.v==="sites")renderBodyMap();
   if(b.dataset.v==="bio"){renderBioChart();renderMoodChart();renderLabTable();renderLabStatus();renderLabTrend();}
   if(b.dataset.v==="data"){renderDrugEditor();renderRefEditor();renderSnapList();}
 });
@@ -723,16 +721,23 @@ function buildSiteGrid(){
   SITES.forEach(s=>{
     const days=daysSinceSite(s);
     const b=document.createElement("button");b.type="button";b.className="site-btn"+(s===selectedSite?" sel":"");
-    b.innerHTML=(s===sug?'<span class="sug">sugerido</span>':"")+s+`<small>${days==null?"nunca usado":days+"d atrás"}</small>`;
+    b.title=s===sug?"sugerido — mais tempo sem uso (EAA+GLP-1)":"";
+    b.innerHTML=`<span class="snm">${s===sug?'<i class="star">★</i>':''}${s}</span><small>${days==null?"nunca":days+"d"}</small>`;
     b.onclick=()=>{selectedSite=s;$$("#siteGrid .site-btn").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};
     g.appendChild(b);
   });
 }
-function daysSinceSite(site){
-  const last=db.injections.filter(i=>i.site===site).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
-  if(!last)return null;
-  return Math.max(0,Math.floor((Date.now()-new Date(last.date))/864e5));
+function daysSinceSiteAll(site){
+  const dates=[...db.injections,...db.glp1].filter(i=>i.site===site).map(i=>+new Date(i.date));
+  if(!dates.length)return null;
+  return Math.max(0,Math.floor((Date.now()-Math.max(...dates))/864e5));
 }
+function siteLastInfo(site){
+  const all=[...db.injections.map(i=>({date:i.date,kind:"EAA",drug:i.drug,site:i.site})),...db.glp1.map(i=>({date:i.date,kind:"GLP-1",drug:i.drug,site:i.site}))]
+    .filter(i=>i.site===site).sort((a,b)=>new Date(b.date)-new Date(a.date));
+  return all[0]||null;
+}
+function daysSinceSite(site){return daysSinceSiteAll(site);}
 $("#btnRepeat").onclick=()=>{
   const last=db.injections.filter(i=>!(drugByName(i.drug)||{}).anc).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
   if(!last)return toast("Nenhuma aplicação anterior");
@@ -759,7 +764,7 @@ $("#btnSave").onclick=()=>{
   save();
   $("#inDose").value="";$("#inNote").value="";selectedSite=null;$("#inDate").value=nowLocalInput();
   fillDrugSelect(drug);$("#inCustomDrug").value="";
-  applyDrugContext();renderLog();renderNextDose();renderWeekly();
+  applyDrugContext();renderLog();renderNextDose();renderWeekly();renderBodyMap();
   toast(oral?"Dose registrada ✓":"Aplicação registrada ✓");
 };
 function renderLog(){
@@ -781,8 +786,8 @@ function renderLog(){
 }
 function delInjection(i){
   db.injections=db.injections.filter(x=>x.id!==i.id);save();
-  renderLog();renderNextDose();renderWeekly();buildSiteGrid();
-  toast("Aplicação excluída",()=>{db.injections.push(i);save();renderLog();renderNextDose();renderWeekly();buildSiteGrid();});
+  renderLog();renderNextDose();renderWeekly();buildSiteGrid();renderBodyMap();
+  toast("Aplicação excluída",()=>{db.injections.push(i);save();renderLog();renderNextDose();renderWeekly();buildSiteGrid();renderBodyMap();});
 }
 function renderWeekly(){
   const box=$("#weeklyBox");const cut=Date.now()-7*864e5;
@@ -1052,10 +1057,10 @@ function renderLabTrend(){
 // ---------- GLP-1 ----------
 let chGlpLevel,chGlpResult,gSelectedSite=null;
 function glpDrugByName(n){return db.glp1Drugs.find(d=>d.name===n);}
-function glpDaysSinceSite(site){const last=db.glp1.filter(i=>i.site===site).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];if(!last)return null;return Math.max(0,Math.floor((Date.now()-new Date(last.date))/864e5));}
+function glpDaysSinceSite(site){return daysSinceSiteAll(site);}
 function glpSuggestSite(){let best=null,bd=-1;GLP1_SITES.forEach(s=>{const d=glpDaysSinceSite(s);const v=d==null?1e9:d;if(v>bd){bd=v;best=s;}});return best;}
 function fillGlpSelect(keep){const s=$("#gDrug");const cur=keep||s.value;s.innerHTML="";db.glp1Drugs.forEach(d=>s.add(new Option(d.name,d.name)));s.add(new Option("+ Outro (livre)","__custom__"));if(cur)s.value=cur;}
-function buildGlpSiteGrid(){const g=$("#gSiteGrid");g.innerHTML="";const sug=glpSuggestSite();GLP1_SITES.forEach(s=>{const days=glpDaysSinceSite(s);const b=document.createElement("button");b.type="button";b.className="site-btn"+(s===gSelectedSite?" sel":"");b.innerHTML=(s===sug?'<span class="sug">sugerido</span>':"")+s+`<small>${days==null?"nunca usado":days+"d atrás"}</small>`;b.onclick=()=>{gSelectedSite=s;$$("#gSiteGrid .site-btn").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};g.appendChild(b);});}
+function buildGlpSiteGrid(){const g=$("#gSiteGrid");g.innerHTML="";const sug=glpSuggestSite();GLP1_SITES.forEach(s=>{const days=glpDaysSinceSite(s);const b=document.createElement("button");b.type="button";b.className="site-btn"+(s===gSelectedSite?" sel":"");b.title=s===sug?"sugerido — mais tempo sem uso (EAA+GLP-1)":"";b.innerHTML=`<span class="snm">${s===sug?'<i class="star">★</i>':''}${s}</span><small>${days==null?"nunca":days+"d"}</small>`;b.onclick=()=>{gSelectedSite=s;$$("#gSiteGrid .site-btn").forEach(x=>x.classList.remove("sel"));b.classList.add("sel");};g.appendChild(b);});}
 function glpDrugContext(){const v=$("#gDrug").value;$("#gCustomBox").style.display=v==="__custom__"?"block":"none";const d=glpDrugByName(v);if(d&&d.doseTarget&&!$("#gDose").value)$("#gDose").value=d.doseTarget;gSelectedSite=glpSuggestSite();$("#gSugHint").textContent=gSelectedSite?"· sugerido: "+gSelectedSite:"";buildGlpSiteGrid();}
 $("#gDrug").onchange=()=>{$("#gDose").value="";glpDrugContext();};
 $("#gSave").onclick=()=>{
@@ -1109,9 +1114,9 @@ function renderGlpNext(){
 function renderGlpMap(){
   const m=$("#gBodyMap");m.innerHTML="";
   GLP1_SITES.forEach(s=>{const d=glpDaysSinceSite(s);let col=PAL.green,txt=d==null?"—":d+"d";if(d!=null){if(d<4)col=PAL.red;else if(d<8)col=PAL.amber;}
-    const last=db.glp1.filter(i=>i.site===s).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+    const last=siteLastInfo(s);
     const z=document.createElement("div");z.className="bm-zone";
-    z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div><div class="lbl">${s}</div><div class="days">${d==null?"nunca":"última: "+fmtD(last.date)}</div>`;
+    z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div><div class="lbl">${s}</div><div class="days">${last?"última: "+fmtD(last.date)+" · "+last.kind:"nunca"}</div>`;
     m.appendChild(z);});
 }
 function bindScale(el){el.querySelectorAll("button").forEach(b=>b.onclick=()=>{el.querySelectorAll("button").forEach(x=>x.classList.remove("on"));b.classList.add("on");});}
@@ -1282,10 +1287,10 @@ function renderBodyMap(){
   SITES.forEach(s=>{
     const d=daysSinceSite(s);let col=PAL.green,txt=d==null?"—":d+"d";
     if(d!=null){if(d<db.settings.warnDays)col=PAL.red;else if(d<db.settings.warnDays*2)col=PAL.amber;}
-    const last=db.injections.filter(i=>i.site===s).sort((a,b)=>new Date(b.date)-new Date(a.date))[0];
+    const last=siteLastInfo(s);
     const z=document.createElement("div");z.className="bm-zone";
     z.innerHTML=`<div class="bm-dot" style="background:${col}">${txt}</div>
-      <div class="lbl">${s}</div><div class="days">${d==null?"nunca":"última: "+fmtD(last.date)}</div>`;
+      <div class="lbl">${s}</div><div class="days">${last?"última: "+fmtD(last.date)+" · "+last.kind:"nunca"}</div>`;
     m.appendChild(z);
   });
 }
@@ -1611,7 +1616,7 @@ function initAll(){
   $("#setWarn").value=db.settings.warnDays;$("#setPhase").value=db.settings.currentPhase;$("#setCycle").checked=db.settings.cycleMode;$("#setWater").value=db.settings.waterTarget;$("#setExam").value=db.settings.examDays;
   fillTrendMarker();
   applyDrugContext();
-  renderLog();renderNextDose();renderWeekly();renderDrugEditor();renderRefEditor();renderLabTable();renderLabStatus();
+  renderLog();renderNextDose();renderWeekly();renderDrugEditor();renderRefEditor();renderLabTable();renderLabStatus();renderBodyMap();
   updatePhaseChip();
   const c=db.injections.length;
   $("#hdrSub").textContent=c?`${c} aplicações · ${db.labs.length} exames`:"monitor de aplicações · local";
